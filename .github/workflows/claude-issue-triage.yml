@@ -50,3 +50,4 @@ jobs:
               gh issue edit ${{ github.event.issue.number }} --add-label "bug" --repo ${{ github.repository }}
               gh issue comment ${{ github.event.issue.number }} --body "..." --repo ${{ github.repository }}
             Be concise, helpful, and friendly. Do not over-engineer the response.
+            All your comments must be formatted in GitHub-flavored Markdown.
