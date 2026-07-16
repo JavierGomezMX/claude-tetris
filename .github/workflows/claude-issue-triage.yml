@@ -1,67 +1,52 @@
-name: Claude Issue Triage
+name: Claude Issue Formatter
 
 on:
   issues:
     types: [opened, edited]
 
-permissions:
-  contents: read
-  issues: write
-  id-token: write
-
 jobs:
-  triage:
+  format-issue:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
         with:
           fetch-depth: 1
 
-      - name: Seed label taxonomy
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          declare -A LABELS=(
-            ["bug"]="d73a4a"
-            ["enhancement"]="a2eeef"
-            ["question"]="d876e3"
-            ["documentation"]="0075ca"
-            ["duplicate"]="cfd3d7"
-            ["invalid"]="e4e669"
-            ["wontfix"]="ffffff"
-            ["priority:high"]="b60205"
-            ["priority:medium"]="fbca04"
-            ["priority:low"]="0e8a16"
-            ["area:gameplay"]="5319e7"
-            ["area:rendering"]="1d76db"
-            ["area:input"]="c2e0c6"
-            ["area:ui"]="f9d0c4"
-          )
-          for name in "${!LABELS[@]}"; do
-            gh label create "$name" --color "${LABELS[$name]}" --force
-          done
-
-      - uses: anthropics/claude-code-action@v1
+      - name: Format issue with Claude
+        uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          claude_args: '--allowedTools "Bash(gh issue edit:*),Bash(gh issue comment:*),Bash(gh label list:*)"'
+          claude_args: "--allowedTools Bash(gh issue *)"
           prompt: |
-            Analyze issue #${{ github.event.issue.number }} in ${{ github.repository }}.
-            Title: ${{ github.event.issue.title }}
-
-            1. Read the issue body and relevant source (game.js, index.html, style.css)
-               to understand the reported problem or request.
-            2. Apply appropriate labels ONLY from this fixed set (create no new labels):
-               bug, enhancement, question, documentation, duplicate, invalid, wontfix,
-               priority:high, priority:medium, priority:low,
-               area:gameplay, area:rendering, area:input, area:ui
-               Apply via: gh issue edit ${{ github.event.issue.number }} --add-label "<comma,separated,list>"
-            3. Post exactly ONE diagnosis comment via `gh issue comment` with these sections:
-               **Summary** - one or two sentences restating the problem.
-               **Likely root cause / affected files** - cite file:line where relevant
-               (e.g. collide(), tryRotate(), clearLines(), the keydown listener).
-               **Suggested fix approach** - concrete next steps for whoever picks this up.
-               **Open questions** - only if something is ambiguous, otherwise omit.
-            Do not write code, open a PR, or push any commits. Keep the comment concise.
-        env:
-          GH_TOKEN: ${{ github.token }}
+            You are a GitHub issue formatter for a Tetris game project (vanilla JS/HTML/CSS, no dependencies).
+            An issue was just ${{ github.event.action }} with the following details:
+            - Issue number: #${{ github.event.issue.number }}
+            - Title: ${{ github.event.issue.title }}
+            - Body: ${{ github.event.issue.body }}
+            - Author: ${{ github.event.issue.user.login }}
+            Your tasks:
+            1. **Add labels** based on the issue content. Use only these labels:
+               - `bug` — something is broken or behaving incorrectly
+               - `enhancement` — new feature or improvement request
+               - `question` — asking for help or clarification
+               - `documentation` — docs need updating
+               - `good first issue` — simple, beginner-friendly task
+               - `duplicate` — if it seems like a known/repeated problem
+            2. **Post a comment** on the issue that includes:
+               - A brief, friendly summary of what the issue is about (1-2 sentences)
+               - A "Formatted Report" section with:
+                 - **Type**: Bug / Feature Request / Question / Other
+                 - **Summary**: one clear sentence describing the problem or request
+                 - **Steps to reproduce** (for bugs): list them if not provided, ask the user to provide them if it's a bug
+                 - **Expected behavior** (for bugs): what should happen
+                 - **Suggested labels**: the labels you applied and why
+               - A closing note thanking the contributor
+            Use the `gh` CLI to apply labels and post the comment. Example commands:
+              gh issue edit ${{ github.event.issue.number }} --add-label "bug" --repo ${{ github.repository }}
+              gh issue comment ${{ github.event.issue.number }} --body "..." --repo ${{ github.repository }}
+            Be concise, helpful, and friendly. Do not over-engineer the response.
