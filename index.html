@@ -46,6 +46,16 @@
           <span class="label">LIGHT MODE</span>
           <button id="theme-toggle-btn" aria-label="Cambiar tema claro/oscuro" aria-pressed="false"></button>
         </div>
+
+        <div class="panel-section highscores-section">
+          <span class="label">HIGH SCORES</span>
+          <ol id="highscore-list" class="highscore-list"></ol>
+          <div class="highscore-stats">
+            <span class="stat-line">Mejor combo: <span id="best-combo-value" class="value-small">0</span></span>
+            <span class="stat-line">Máx. líneas: <span id="max-lines-value" class="value-small">0</span></span>
+          </div>
+          <button id="reset-highscores-btn" class="reset-btn">Reset records</button>
+        </div>
       </aside>
     </div>
 
@@ -53,6 +63,12 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <div id="highscore-entry" class="highscore-entry hidden">
+          <label for="highscore-name-input">¡Nuevo récord!</label>
+          <input id="highscore-name-input" type="text" maxlength="10" placeholder="AAA" autocomplete="off" />
+          <button id="highscore-save-btn">Guardar</button>
+        </div>
+        <ol id="overlay-highscore-list" class="highscore-list"></ol>
         <button id="restart-btn">Reiniciar</button>
       </div>
     </div>
